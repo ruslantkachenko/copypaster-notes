@@ -84,8 +84,8 @@ export function BlogTagFilter() {
   TagFilter.css = `
 .blog-tag-filter {
   min-width: 0;
-  /* Match the left sidebar: 2rem search control + 1.2rem sidebar gap. */
-  padding-top: 3.2rem;
+  /* Align the tag cloud heading with the Explorer heading in the left sidebar. */
+  padding-top: 7.25rem;
 }
 @media (max-width: 800px) {
   .blog-tag-filter {
