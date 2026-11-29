@@ -84,10 +84,17 @@ export function BlogTagFilter() {
   TagFilter.css = `
 .blog-tag-filter {
   min-width: 0;
-  padding-top: 0.4rem;
+  /* Match the left sidebar: 2rem search control + 1.2rem sidebar gap. */
+  padding-top: 3.2rem;
+}
+@media (max-width: 800px) {
+  .blog-tag-filter {
+    padding-top: 0.4rem;
+  }
 }
 .blog-tag-filter__title {
-  margin: 0 0 0.9rem;
+  /* Match Explorer's 0.5rem gap below its heading. */
+  margin: 0 0 0.5rem;
   font-size: 1rem;
   font-weight: 600;
 }
@@ -95,7 +102,8 @@ export function BlogTagFilter() {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
-  gap: 0.45rem;
+  column-gap: 0.45rem;
+  row-gap: 0;
 }
 .blog-tag-filter__button {
   display: inline-flex;
