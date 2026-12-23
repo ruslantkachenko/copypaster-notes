@@ -89,7 +89,7 @@ replaceExactly(
     "    let rafId = 0",
     "    let timeoutId = 0",
     "    const images = Array.from(document.querySelectorAll<HTMLImageElement>('img'))",
-    "    let observer: ResizeObserver",
+    "    let observer: ResizeObserver | undefined",
     "    const cleanup = () => {",
     "      observer?.disconnect()",
     "      if (rafId) cancelAnimationFrame(rafId)",
