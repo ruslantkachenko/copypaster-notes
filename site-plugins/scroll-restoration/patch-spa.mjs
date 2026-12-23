@@ -185,8 +185,14 @@ replaceExactly(
 );
 
 replaceExactly(
-  ['      const { url } = getOpts(event) ?? {}'],
-  ['      const { url, source } = getOpts(event) ?? {}'],
+  [
+    '    window.addEventListener("click", async (event) => {',
+    '      const { url } = getOpts(event) ?? {}',
+  ],
+  [
+    '    window.addEventListener("click", async (event) => {',
+    '      const { url, source } = getOpts(event) ?? {}',
+  ],
   "capture clicked link source",
 );
 
