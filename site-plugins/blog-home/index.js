@@ -85,8 +85,26 @@ function cleanManualText(source) {
     .trim();
 }
 
+function decodeMarkdownUri(value) {
+  try {
+    return decodeURI(value);
+  } catch {
+    return value;
+  }
+}
+
+function normalizeMarkdownDestination(value) {
+  const clean = String(value ?? "").trim();
+  if (clean.startsWith("<") && clean.endsWith(">")) {
+    return clean.slice(1, -1);
+  }
+  return clean.replace(/\\([\\()])/g, "$1");
+}
+
 function normalizePublishedAssetPath(target) {
-  const cleanTarget = String(target ?? "").trim();
+  // Standard Markdown destinations URL-encode spaces; Quartz slugifies the
+  // decoded filename (for example, "photo 511.png" -> "photo-511.png").
+  const cleanTarget = decodeMarkdownUri(String(target ?? "").trim());
   const delimiterIndex = cleanTarget.search(/[|#]/);
   let path = (delimiterIndex === -1 ? cleanTarget : cleanTarget.slice(0, delimiterIndex)).trim();
   path = path.replace(/\\/g, "/").replace(/^\.?\//, "");
@@ -224,6 +242,19 @@ function mediaBlockFromToken(match) {
 
   if (token.startsWith("<")) return mediaBlockFromHtml(token);
 
+  // Preserve a Markdown link wrapped around a Markdown image:
+  // [![alt](image.png)](https://example.com).
+  if (token.startsWith("[![")) {
+    const linkedImage = token.match(/^\[!\[([^\]]*)\]\((<[^>]+>|(?:\\.|[^)])+)\)\]\((<[^>]+>|(?:\\.|[^)])+)\)$/);
+    if (!linkedImage) return null;
+
+    const imageTarget = normalizeMarkdownDestination(linkedImage[2]);
+    const href = normalizeMarkdownDestination(linkedImage[3]);
+    const image = mediaBlockFromTarget(imageTarget, linkedImage[1], false);
+    if (!image || image.type !== "image") return null;
+    return { ...image, href };
+  }
+
   if (token.startsWith("![[")) {
     const value = token.slice(3, -2);
     const separator = value.indexOf("|");
@@ -243,10 +274,15 @@ function mediaBlockFromToken(match) {
 function extractLeadingMediaToken(source) {
   const text = String(source ?? "").trimStart();
 
+  const linkedMarkdownImage = text.match(/^\[!\[[^\]]*\]\((?:<[^>]+>|(?:\\.|[^)])+)\)\]\((?:<[^>]+>|(?:\\.|[^)])+)\)/);
+  if (linkedMarkdownImage) {
+    return { token: linkedMarkdownImage[0], length: linkedMarkdownImage[0].length };
+  }
+
   const wikilink = text.match(/^!\[\[[^\]]+\]\]/);
   if (wikilink) return { token: wikilink[0], length: wikilink[0].length };
 
-  const markdownImage = text.match(/^!\[[^\]]*\]\((?:<[^>]+>|[^)]+)\)/);
+  const markdownImage = text.match(/^!\[[^\]]*\]\((?:<[^>]+>|(?:\\.|[^)])+)\)/);
   if (markdownImage) return { token: markdownImage[0], length: markdownImage[0].length };
 
   const htmlStart = text.match(/^<(iframe|video|audio|object|embed)\b/i);
@@ -314,7 +350,7 @@ export function parseManualPreview(source) {
   if (!previewSource) return [];
 
   const blocks = [];
-  const tokenPattern = /!\[\[[^\]]+\]\]|!\[[^\]]*\]\([^)]+\)|<(iframe|video|audio|object|embed)\b[^>]*>[\s\S]*?<\/\1\s*>|<(?:iframe|video|audio|object|embed)\b[^>]*\/?\s*>/gi;
+  const tokenPattern = /\[!\[[^\]]*\]\((?:<[^>]+>|(?:\\.|[^)])+)\)\]\((?:<[^>]+>|(?:\\.|[^)])+)\)|!\[\[[^\]]+\]\]|!\[[^\]]*\]\((?:<[^>]+>|(?:\\.|[^)])+)\)|<(iframe|video|audio|object|embed)\b[^>]*>[\s\S]*?<\/\1\s*>|<(?:iframe|video|audio|object|embed)\b[^>]*\/?\s*>/gi;
   let previousIndex = 0;
   let match;
 
@@ -393,13 +429,20 @@ function renderMediaBlock(block, homeSlug, allSlugs, key) {
   const attrs = block.attributes ?? {};
 
   if (block.type === "image") {
-    return h("img", {
+    const image = h("img", {
       class: "blog-post-excerpt-image",
       src,
       alt: block.alt,
       loading: "lazy",
       key,
     });
+
+    if (!block.href) return image;
+    return h("a", {
+      class: "blog-post-excerpt-image-link",
+      href: block.href,
+      key: key + "-link",
+    }, image);
   }
 
   if (block.type === "video") {
@@ -634,6 +677,7 @@ BlogHomeBody.css = [
   ".blog-post-excerpt-text { margin: 0 0 0.65rem; }",
   ".blog-post-excerpt-text:last-child { margin-bottom: 0; }",
   ".blog-post-excerpt-image { display: block; max-width: 100%; max-height: 28rem; width: auto; height: auto; margin: 0 0 0.85rem; border-radius: 3px; }",
+  ".blog-post-excerpt-image-link { display: inline-block; max-width: 100%; text-decoration: none; }",
   ".blog-post-excerpt-video { display: block; max-width: 100%; max-height: 28rem; width: min(100%, 40rem); height: auto; margin: 0 0 0.85rem; border-radius: 3px; }",
   ".blog-post-excerpt-audio { display: block; max-width: 100%; width: min(100%, 40rem); margin: 0 0 0.85rem; }",
   ".blog-post-excerpt-iframe { display: block; max-width: 100%; width: min(100%, 40rem); height: auto; min-height: 14rem; aspect-ratio: 16 / 9; margin: 0 0 0.85rem; border: 0; border-radius: 3px; }",
