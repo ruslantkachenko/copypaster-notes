@@ -578,7 +578,13 @@ function BlogHomeBody({ ctx, fileData, tree, allFiles, cfg }) {
 
     return h(
       "article",
-      { class: "blog-post-preview", "data-blog-tags": JSON.stringify(tags), key: page.slug },
+      {
+        class: "blog-post-preview",
+        id: "blog-post-" + encodeURIComponent(page.slug),
+        "data-blog-post-slug": page.slug,
+        "data-blog-tags": JSON.stringify(tags),
+        key: page.slug,
+      },
       [
         h("p", { class: "blog-post-date" }, formatDate(date, cfg.locale)),
         h("h2", { class: "blog-post-title" }, h("a", { href, class: "internal", "data-no-popover": "true" }, title)),
