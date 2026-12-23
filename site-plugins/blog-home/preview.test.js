@@ -75,6 +75,41 @@ test("image attachment paths match Quartz's published slugified filenames", () =
   ]);
 });
 
+test("a Markdown image wrapped in a link is one linked preview image", () => {
+  const result = parseManualPreview([
+    "[![Taras Boulba](./embedded/unknown_filename%20511.png)](https://untappd.com/b/brasserie-de-la-senne-taras-boulba/13355)",
+    "<!-- more -->",
+    "Текст після маркера.",
+  ].join("\n"));
+
+  assert.deepEqual(result, [
+    {
+      type: "image",
+      target: "embedded/unknown_filename-511.png",
+      alt: "Taras Boulba",
+      href: "https://untappd.com/b/brasserie-de-la-senne-taras-boulba/13355",
+    },
+  ]);
+});
+
+test("a linked Markdown image at the start of a note becomes an automatic preview", () => {
+  const result = parseAutomaticMediaPreview([
+    "[![Taras Boulba](<Evernote/Published/embedded/unknown_filename 511.png>)](https://untappd.com/b/brasserie-de-la-senne-taras-boulba/13355)",
+    "",
+    "Опис після зображення.",
+  ].join("\n"));
+
+  assert.deepEqual(result, {
+    blocks: [{
+      type: "image",
+      target: "embedded/unknown_filename-511.png",
+      alt: "Taras Boulba",
+      href: "https://untappd.com/b/brasserie-de-la-senne-taras-boulba/13355",
+    }],
+    complete: false,
+  });
+});
+
 test("short image wikilinks resolve to assets inside embedded", () => {
   const allSlugs = [
     "index",
