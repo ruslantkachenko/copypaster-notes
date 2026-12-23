@@ -104,6 +104,17 @@ export function BlogTagFilter() {
   align-items: flex-start;
   column-gap: 0.45rem;
   row-gap: 0;
+  max-height: calc(100vh - 16rem);
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  padding-right: 0.3rem;
+}
+@media (max-width: 800px) {
+  .blog-tag-filter__items {
+    max-height: calc(100vh - 12rem);
+  }
 }
 .blog-tag-filter__button {
   display: inline-flex;
