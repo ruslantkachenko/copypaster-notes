@@ -71,6 +71,10 @@ jobs:
           cp quartz/styles/custom.scss quartz-engine/quartz/styles/custom.scss
           cp -R site-plugins quartz-engine/
 
+      - name: Patch Quartz SPA scroll restoration
+        working-directory: quartz-engine
+        run: node site-plugins/scroll-restoration/patch-spa.mjs
+
       - name: Install dependencies
         if: steps.quartz-deps-cache.outputs.cache-hit != 'true'
         working-directory: quartz-engine
@@ -92,6 +96,20 @@ jobs:
       - name: Build site
         working-directory: quartz-engine
         run: npx quartz build -d "$GITHUB_WORKSPACE/content"
+
+      - name: Verify feed scroll restoration
+        working-directory: quartz-engine
+        run: |
+          HOME_HTML="public/index.html"
+          if ! grep -Fq 'id="blog-post-' "$HOME_HTML"; then
+            echo "Homepage post cards are missing stable restoration anchors."
+            exit 1
+          fi
+          if ! grep -R -Fq 'copypasterScrollPosition' public --include='*.js'; then
+            echo "The generated SPA bundle is missing the scroll restoration code."
+            exit 1
+          fi
+          echo "Feed card anchors and SPA scroll restoration code are present."
 
       - name: Verify GIF attachment path
         working-directory: quartz-engine
