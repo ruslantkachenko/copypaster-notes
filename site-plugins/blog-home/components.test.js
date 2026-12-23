@@ -29,3 +29,11 @@ test("selected tag cloud chips keep the same palette and use an outline for stat
   assert.match(rule, /color:\s*var\(--dark\)/);
   assert.match(rule, /outline:\s*1px solid var\(--darkgray\)/);
 });
+
+test("tag cloud has its own viewport-bounded scroll area", () => {
+  const rule = ruleBody(".blog-tag-filter__items");
+  assert.match(rule, /max-height:\s*calc\(100vh\s*-\s*16rem\)/);
+  assert.match(rule, /overflow-y:\s*auto/);
+  assert.match(rule, /overflow-x:\s*hidden/);
+  assert.match(rule, /overscroll-behavior:\s*contain/);
+});
